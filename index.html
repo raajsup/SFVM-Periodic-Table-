@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SFVM-CEI Periodic Table: The Living Field Architecture</title>
+    <style>
+        :root {
+            --color-bg: #0a0e17;
+            --color-surface: #1a1f2e;
+            --color-text: #e8eaed;
+            --color-accent: #00d9ff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--color-bg) 0%, #0f1419 100%);
+            color: var(--color-text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #00d9ff, #9b59b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #a0a0a0;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .toggle-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: var(--color-text);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .toggle-btn:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: var(--color-accent);
+        }
+
+        .toggle-btn.active {
+            background: var(--color-accent);
+            border-color: var(--color-accent);
+            color: #000;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .periodic-table {
+            display: grid;
+            grid-template-columns: repeat(18, 1fr);
+            gap: 4px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+        }
+
+        .element {
+            aspect-ratio: 1;
+            background: var(--color-surface);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            padding: 8px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .element:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,217,255,0.3);
+            z-index: 10;
+        }
+
+        .element.series-11 {
+            border: 3px solid #9b59b6;
+            box-shadow: 0 0 10px rgba(155,89,182,0.5);
+        }
+
+        .element.series-7-stable {
+            border: 2px solid #f1c40f;
+        }
+
+        .element.series-7-unstable {
+            border: 3px solid #e74c3c;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(231,76,60,0.5); }
+            50% { box-shadow: 0 0 20px rgba(231,76,60,0.9); }
+        }
+
+        .element.vortex-369 {
+            box-shadow: 0 0 15px rgba(0,217,255,0.6);
+        }
+
+        .element.rodin-flow {
+            position: relative;
+        }
+
+        .element.rodin-flow::after {
+            content: '⟳';
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 12px;
+            color: #ff6b6b;
+            opacity: 0.8;
+        }
+
+        .element.prime-squared {
+            box-shadow: 0 0 20px rgba(255,215,0,0.8);
+            border: 3px solid gold !important;
+        }
+
+        .element.fibonacci {
+            background: linear-gradient(135deg, var(--bg-color, #1a1f2e) 0%, rgba(255,215,0,0.15) 100%) !important;
+        }
+
+        .element.triangular {
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .element.sacred-freq {
+            border-left: 3px solid #00ff9f;
+        }
+
+        .element.phi-ratio {
+            border-right: 3px solid #ff00ff;
+        }
+
+        .element-z {
+            position: absolute;
+            top: 3px;
+            left: 5px;
+            font-size: 10px;
+            opacity: 0.7;
+        }
+
+        .element-symbol {
+            font-size: 20px;
+            font-weight: bold;
+            margin: auto 0;
+        }
+
+        .element-mass {
+            font-size: 9px;
+            opacity: 0.8;
+        }
+
+        .element-icons {
+            position: absolute;
+            top: 3px;
+            right: 5px;
+            font-size: 10px;
+            display: flex;
+            gap: 2px;
+        }
+
+        .empty {
+            background: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        .empty:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(0,0,0,0.95);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+            white-space: pre-line;
+            border: 1px solid var(--color-accent);
+            max-width: 250px;
+            display: none;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background: var(--color-surface);
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid var(--color-accent);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: var(--color-accent);
+        }
+
+        .close-btn {
+            font-size: 28px;
+            cursor: pointer;
+            color: #888;
+        }
+
+        .close-btn:hover {
+            color: var(--color-text);
+        }
+
+        .detail-row {
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 6px;
+        }
+
+        .detail-label {
+            color: #888;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .series-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin: 5px 5px 5px 0;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .badge-11 {
+            background: #9b59b6;
+        }
+
+        .badge-7-stable {
+            background: #f1c40f;
+            color: #000;
+        }
+
+        .badge-7-unstable {
+            background: #e74c3c;
+        }
+
+        .badge-369 {
+            background: #00d9ff;
+            color: #000;
+        }
+
+        @media (max-width: 1200px) {
+            .periodic-table {
+                gap: 2px;
+                padding: 10px;
+            }
+            .element-symbol {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌀 SFVM-CEI Periodic Table</h1>
+        <p>The Living Field Architecture - Multi-dimensional archetypal mapping via digital root field codes</p>
+    </div>
+
+    <div class="controls">
+        <button class="toggle-btn active" id="toggle-drz">DRz Colors</button>
+        <button class="toggle-btn active" id="toggle-11">11-Series Bridges</button>
+        <button class="toggle-btn active" id="toggle-7">7-Series Gates</button>
+        <button class="toggle-btn active" id="toggle-369">3-6-9 Vortex</button>
+        <button class="toggle-btn active" id="toggle-rodin">⟳ Rodin Circuit</button>
+        <button class="toggle-btn active" id="toggle-prime">⭐ Prime² Nodes</button>
+        <button class="toggle-btn active" id="toggle-fib">🌻 Fibonacci</button>
+        <button class="toggle-btn active" id="toggle-tri">△ Triangular</button>
+        <button class="toggle-btn active" id="toggle-freq">🎵 Sacred Freq</button>
+        <button class="toggle-btn active" id="toggle-phi">φ Golden Ratio</button>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item"><div class="legend-color" style="background:#FFFFFF"></div>DR1: Unity</div>
+        <div class="legend-item"><div class="legend-color" style="background:#808080"></div>DR2: Bridge</div>
+        <div class="legend-item"><div class="legend-color" style="background:#4A90E2"></div>DR3: Creation</div>
+        <div class="legend-item"><div class="legend-color" style="background:#50C878"></div>DR4: Foundation</div>
+        <div class="legend-item"><div class="legend-color" style="background:#FF8C42"></div>DR5: Transform</div>
+        <div class="legend-item"><div class="legend-color" style="background:#9B59B6"></div>DR6: Harmony</div>
+        <div class="legend-item"><div class="legend-color" style="background:#E74C3C"></div>DR7: Mystery</div>
+        <div class="legend-item"><div class="legend-color" style="background:#F1C40F"></div>DR8: Infinity</div>
+        <div class="legend-item"><div class="legend-color" style="background:#00D9FF"></div>DR9: Vortex</div>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">🔗 = 11-Series Bridge</div>
+        <div class="legend-item">⚡ = 7-Series Gate</div>
+        <div class="legend-item">⚠️ = Unstable</div>
+        <div class="legend-item">🌀 = 3-6-9 Vortex</div>
+        <div class="legend-item">⟳ = Rodin Circuit</div>
+        <div class="legend-item">⭐ = Prime² Spirit Node</div>
+        <div class="legend-item">🌻 = Fibonacci Seed</div>
+        <div class="legend-item">△ = Triangular Breathing</div>
+        <div class="legend-item">🎵 = Sacred Frequency</div>
+        <div class="legend-item">φ = Golden Ratio Link</div>
+    </div>
+
+    <div class="periodic-table" id="periodic-table"></div>
+    
+    <div class="tooltip" id="tooltip"></div>
+    
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title"></h2>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const rodinfibTriangular = [1,3,6,10,15,21,28,36,45,55,66,78,91];
+        const fibonacci = [1,2,3,5,8,13,21,34,55,89];
+        const primeSquared = [4,9,25,49];
+        const sacredFreq = {
+            174: [2,11,20,29,38,47,56,65,74,83,92],
+            285: [6,15,24,33,42,51,60,69,78,87,96],
+            396: [9,18,27,36,45,54,63,72,81,90,99],
+            417: [3,12,21,30,39,48,57,66,75,84,93],
+            528: [6,15,24,33,42,51,60,69,78,87,96],
+            639: [9,18,27,36,45,54,63,72,81,90],
+            741: [3,12,21,30,39,48,57,66,75,84],
+            852: [6,15,24,33,42,51,60,69,78,87],
+            963: [9,18,27,36,45,54,63,72,81,90]
+        };
+        const rodinPositions = {
+            0: [1,10,19,28,37,46,55,64,73,82,91,100],
+            1: [2,11,20,29,38,47,56,65,74,83,92,101],
+            2: [4,13,22,31,40,49,58,67,76,85,94,103],
+            3: [8,17,26,35,44,53,62,71,80,89,98],
+            4: [7,16,25,34,43,52,61,70,79,88,97],
+            5: [5,14,23,32,41,50,59,68,77,86,95]
+        };
+
+        const elements = [
+            {Z:1,Symbol:"H",Mass:1.008,DRz:1,DRm_F:9,DRm_I:1,DRm_R:1,Arch:"Unity/Potentieel",s11:false,s7:false,v369:true,Color:"#FFFFFF",Period:1,Group:1,rodin:0,fib:true,tri:true,prime2:false,freq:174,phi:false},
+            {Z:2,Symbol:"He",Mass:4.003,DRz:2,DRm_F:7,DRm_I:4,DRm_R:4,Arch:"Duality/Bridge",s11:false,s7:false,v369:false,Color:"#808080",Period:1,Group:18,rodin:1,fib:true,tri:false,prime2:false,freq:174,phi:false},
+            {Z:3,Symbol:"Li",Mass:6.941,DRz:3,DRm_F:2,DRm_I:6,DRm_R:7,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:2,Group:1,rodin:null,fib:true,tri:true,prime2:false,freq:417,phi:false},
+            {Z:4,Symbol:"Be",Mass:9.012,DRz:4,DRm_F:3,DRm_I:9,DRm_R:9,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:2,Group:2,rodin:2,fib:false,tri:false,prime2:true,freq:285,phi:false},
+            {Z:5,Symbol:"B",Mass:10.811,DRz:5,DRm_F:2,DRm_I:1,DRm_R:2,Arch:"Transform/Chaos",s11:false,s7:false,v369:false,Color:"#FF8C42",Period:2,Group:13,rodin:5,fib:true,tri:false,prime2:false,freq:528,phi:true},
+            {Z:6,Symbol:"C",Mass:12.011,DRz:6,DRm_F:5,DRm_I:3,DRm_R:3,Arch:"Harmony/Balance",s11:false,s7:false,v369:true,Color:"#9B59B6",Period:2,Group:14,rodin:null,fib:false,tri:true,prime2:false,freq:285,phi:false},
+            {Z:7,Symbol:"N",Mass:14.007,DRz:7,DRm_F:3,DRm_I:5,DRm_R:5,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:true,stable:true,Color:"#E74C3C",Period:2,Group:15},
+            {Z:8,Symbol:"O",Mass:15.999,DRz:8,DRm_F:6,DRm_I:6,DRm_R:7,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:true,Color:"#F1C40F",Period:2,Group:16},
+            {Z:9,Symbol:"F",Mass:18.998,DRz:9,DRm_F:8,DRm_I:9,DRm_R:1,Arch:"Vortex/Completion",s11:false,s7:false,v369:true,Color:"#00D9FF",Period:2,Group:17},
+            {Z:10,Symbol:"Ne",Mass:20.180,DRz:1,DRm_F:2,DRm_I:2,DRm_R:2,Arch:"Unity/Potentieel",s11:false,s7:false,v369:false,Color:"#FFFFFF",Period:2,Group:18},
+            {Z:11,Symbol:"Na",Mass:22.990,DRz:2,DRm_F:4,DRm_I:4,DRm_R:5,Arch:"Duality/Bridge",s11:true,s7:false,v369:false,ratio:1.0,mode:"symmetric",Color:"#808080",Period:3,Group:1},
+            {Z:12,Symbol:"Mg",Mass:24.305,DRz:3,DRm_F:5,DRm_I:6,DRm_R:6,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:3,Group:2},
+            {Z:13,Symbol:"Al",Mass:26.982,DRz:4,DRm_F:6,DRm_I:8,DRm_R:9,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:3,Group:13},
+            {Z:14,Symbol:"Si",Mass:28.086,DRz:5,DRm_F:6,DRm_I:1,DRm_R:1,Arch:"Transform/Chaos",s11:false,s7:false,v369:true,Color:"#FF8C42",Period:3,Group:14},
+            {Z:15,Symbol:"P",Mass:30.974,DRz:6,DRm_F:5,DRm_I:3,DRm_R:4,Arch:"Harmony/Balance",s11:false,s7:false,v369:false,Color:"#9B59B6",Period:3,Group:15},
+            {Z:16,Symbol:"S",Mass:32.065,DRz:7,DRm_F:7,DRm_I:5,DRm_R:5,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:false,stable:true,ratio:0.17,mode:"down",Color:"#E74C3C",Period:3,Group:16},
+            {Z:17,Symbol:"Cl",Mass:35.453,DRz:8,DRm_F:7,DRm_I:8,DRm_R:8,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:false,Color:"#F1C40F",Period:3,Group:17},
+            {Z:18,Symbol:"Ar",Mass:39.948,DRz:9,DRm_F:8,DRm_I:3,DRm_R:4,Arch:"Vortex/Completion",s11:false,s7:false,v369:true,Color:"#00D9FF",Period:3,Group:18},
+            {Z:19,Symbol:"K",Mass:39.098,DRz:1,DRm_F:8,DRm_I:3,DRm_R:3,Arch:"Unity/Potentieel",s11:false,s7:false,v369:true,Color:"#FFFFFF",Period:4,Group:1},
+            {Z:20,Symbol:"Ca",Mass:40.078,DRz:2,DRm_F:1,DRm_I:4,DRm_R:4,Arch:"Duality/Bridge",s11:true,s7:false,v369:false,mode:"up",Color:"#808080",Period:4,Group:2},
+            {Z:21,Symbol:"Sc",Mass:44.956,DRz:3,DRm_F:6,DRm_I:8,DRm_R:9,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:4,Group:3},
+            {Z:22,Symbol:"Ti",Mass:47.867,DRz:4,DRm_F:5,DRm_I:2,DRm_R:3,Arch:"Foundation/Structure",s11:false,s7:false,v369:false,Color:"#50C878",Period:4,Group:4},
+            {Z:23,Symbol:"V",Mass:50.942,DRz:5,DRm_F:3,DRm_I:5,DRm_R:6,Arch:"Transform/Chaos",s11:false,s7:false,v369:true,Color:"#FF8C42",Period:4,Group:5},
+            {Z:24,Symbol:"Cr",Mass:51.996,DRz:6,DRm_F:3,DRm_I:6,DRm_R:7,Arch:"Harmony/Balance",s11:false,s7:false,v369:true,Color:"#9B59B6",Period:4,Group:6},
+            {Z:25,Symbol:"Mn",Mass:54.938,DRz:7,DRm_F:7,DRm_I:9,DRm_R:1,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:true,stable:true,ratio:0.4,mode:"down",Color:"#E74C3C",Period:4,Group:7},
+            {Z:26,Symbol:"Fe",Mass:55.845,DRz:8,DRm_F:9,DRm_I:1,DRm_R:2,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:true,Color:"#F1C40F",Period:4,Group:8},
+            {Z:27,Symbol:"Co",Mass:58.933,DRz:9,DRm_F:1,DRm_I:4,DRm_R:5,Arch:"Vortex/Completion",s11:false,s7:false,v369:false,Color:"#00D9FF",Period:4,Group:9},
+            {Z:28,Symbol:"Ni",Mass:58.693,DRz:1,DRm_F:4,DRm_I:4,DRm_R:5,Arch:"Unity/Potentieel",s11:false,s7:false,v369:false,Color:"#FFFFFF",Period:4,Group:10},
+            {Z:29,Symbol:"Cu",Mass:63.546,DRz:2,DRm_F:6,DRm_I:9,DRm_R:1,Arch:"Duality/Bridge",s11:true,s7:false,v369:true,ratio:0.22,mode:"down",Color:"#808080",Period:4,Group:11},
+            {Z:30,Symbol:"Zn",Mass:65.380,DRz:3,DRm_F:4,DRm_I:2,DRm_R:2,Arch:"Trinity/Creation",s11:false,s7:false,v369:false,Color:"#4A90E2",Period:4,Group:12},
+            {Z:31,Symbol:"Ga",Mass:69.723,DRz:4,DRm_F:6,DRm_I:6,DRm_R:7,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:4,Group:13},
+            {Z:32,Symbol:"Ge",Mass:72.640,DRz:5,DRm_F:3,DRm_I:9,DRm_R:9,Arch:"Transform/Chaos",s11:false,s7:false,v369:true,Color:"#FF8C42",Period:4,Group:14},
+            {Z:33,Symbol:"As",Mass:74.922,DRz:6,DRm_F:5,DRm_I:2,DRm_R:3,Arch:"Harmony/Balance",s11:false,s7:false,v369:false,Color:"#9B59B6",Period:4,Group:15},
+            {Z:34,Symbol:"Se",Mass:78.960,DRz:7,DRm_F:3,DRm_I:6,DRm_R:7,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:true,stable:true,ratio:0.75,mode:"down",Color:"#E74C3C",Period:4,Group:16},
+            {Z:35,Symbol:"Br",Mass:79.904,DRz:8,DRm_F:2,DRm_I:7,DRm_R:8,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:false,Color:"#F1C40F",Period:4,Group:17},
+            {Z:36,Symbol:"Kr",Mass:83.798,DRz:9,DRm_F:8,DRm_I:2,DRm_R:3,Arch:"Vortex/Completion",s11:false,s7:false,v369:false,Color:"#00D9FF",Period:4,Group:18},
+            {Z:37,Symbol:"Rb",Mass:85.468,DRz:1,DRm_F:9,DRm_I:4,DRm_R:4,Arch:"Unity/Potentieel",s11:false,s7:false,v369:true,Color:"#FFFFFF",Period:5,Group:1},
+            {Z:38,Symbol:"Sr",Mass:87.620,DRz:2,DRm_F:5,DRm_I:6,DRm_R:7,Arch:"Duality/Bridge",s11:true,s7:false,v369:true,ratio:0.38,mode:"down",Color:"#808080",Period:5,Group:2},
+            {Z:39,Symbol:"Y",Mass:88.906,DRz:3,DRm_F:3,DRm_I:7,DRm_R:8,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:5,Group:3},
+            {Z:40,Symbol:"Zr",Mass:91.224,DRz:4,DRm_F:9,DRm_I:1,DRm_R:1,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:5,Group:4},
+            {Z:41,Symbol:"Nb",Mass:92.906,DRz:5,DRm_F:9,DRm_I:2,DRm_R:2,Arch:"Transform/Chaos",s11:false,s7:false,v369:true,Color:"#FF8C42",Period:5,Group:5},
+            {Z:42,Symbol:"Mo",Mass:95.960,DRz:6,DRm_F:8,DRm_I:5,DRm_R:6,Arch:"Harmony/Balance",s11:false,s7:false,v369:true,Color:"#9B59B6",Period:5,Group:6},
+            {Z:43,Symbol:"Tc",Mass:98.0,DRz:7,DRm_F:8,DRm_I:8,DRm_R:8,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:false,stable:false,ratio:1.33,mode:"up",Color:"#E74C3C",Period:5,Group:7},
+            {Z:44,Symbol:"Ru",Mass:101.07,DRz:8,DRm_F:2,DRm_I:2,DRm_R:2,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:false,Color:"#F1C40F",Period:5,Group:8},
+            {Z:45,Symbol:"Rh",Mass:102.91,DRz:9,DRm_F:5,DRm_I:3,DRm_R:3,Arch:"Vortex/Completion",s11:false,s7:false,v369:true,Color:"#00D9FF",Period:5,Group:9},
+            {Z:46,Symbol:"Pd",Mass:106.42,DRz:1,DRm_F:3,DRm_I:7,DRm_R:7,Arch:"Unity/Potentieel",s11:false,s7:false,v369:true,Color:"#FFFFFF",Period:5,Group:10},
+            {Z:47,Symbol:"Ag",Mass:107.87,DRz:2,DRm_F:5,DRm_I:8,DRm_R:9,Arch:"Duality/Bridge",s11:true,s7:false,v369:true,ratio:0.57,mode:"down",Color:"#808080",Period:5,Group:11},
+            {Z:48,Symbol:"Cd",Mass:112.41,DRz:3,DRm_F:9,DRm_I:4,DRm_R:4,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:5,Group:12},
+            {Z:49,Symbol:"In",Mass:114.82,DRz:4,DRm_F:7,DRm_I:5,DRm_R:6,Arch:"Foundation/Structure",s11:false,s7:false,v369:false,Color:"#50C878",Period:5,Group:13},
+            {Z:50,Symbol:"Sn",Mass:118.71,DRz:5,DRm_F:9,DRm_I:9,DRm_R:1,Arch:"Transform/Chaos",s11:false,s7:false,v369:true,Color:"#FF8C42",Period:5,Group:14},
+            {Z:51,Symbol:"Sb",Mass:121.76,DRz:6,DRm_F:8,DRm_I:4,DRm_R:4,Arch:"Harmony/Balance",s11:false,s7:false,v369:false,Color:"#9B59B6",Period:5,Group:15},
+            {Z:52,Symbol:"Te",Mass:127.60,DRz:7,DRm_F:7,DRm_I:1,DRm_R:1,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:false,stable:true,ratio:2.5,mode:"up",Color:"#E74C3C",Period:5,Group:16},
+            {Z:53,Symbol:"I",Mass:126.90,DRz:8,DRm_F:6,DRm_I:9,DRm_R:9,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:true,Color:"#F1C40F",Period:5,Group:17},
+            {Z:54,Symbol:"Xe",Mass:131.29,DRz:9,DRm_F:7,DRm_I:5,DRm_R:5,Arch:"Vortex/Completion",s11:false,s7:false,v369:false,Color:"#00D9FF",Period:5,Group:18},
+            {Z:55,Symbol:"Cs",Mass:132.91,DRz:1,DRm_F:9,DRm_I:6,DRm_R:6,Arch:"Unity/Potentieel",s11:false,s7:false,v369:true,Color:"#FFFFFF",Period:6,Group:1},
+            {Z:56,Symbol:"Ba",Mass:137.33,DRz:2,DRm_F:8,DRm_I:2,DRm_R:2,Arch:"Duality/Bridge",s11:true,s7:false,v369:false,ratio:0.83,mode:"down",Color:"#808080",Period:6,Group:2},
+            {Z:57,Symbol:"La",Mass:138.91,DRz:3,DRm_F:5,DRm_I:3,DRm_R:4,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:6,Group:3},
+            {Z:58,Symbol:"Ce",Mass:140.12,DRz:4,DRm_F:4,DRm_I:4,DRm_R:4,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:8,Group:8},
+            {Z:59,Symbol:"Pr",Mass:140.91,DRz:5,DRm_F:7,DRm_I:5,DRm_R:5,Arch:"Transform/Chaos",s11:false,s7:false,v369:false,Color:"#FF8C42",Period:8,Group:9},
+            {Z:60,Symbol:"Nd",Mass:144.24,DRz:6,DRm_F:3,DRm_I:9,DRm_R:9,Arch:"Harmony/Balance",s11:false,s7:false,v369:true,Color:"#9B59B6",Period:8,Group:10},
+            {Z:61,Symbol:"Pm",Mass:145.0,DRz:7,DRm_F:2,DRm_I:1,DRm_R:1,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:false,stable:false,ratio:6.0,mode:"up",Color:"#E74C3C",Period:8,Group:11},
+            {Z:62,Symbol:"Sm",Mass:150.36,DRz:8,DRm_F:9,DRm_I:6,DRm_R:6,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:true,Color:"#F1C40F",Period:8,Group:12},
+            {Z:63,Symbol:"Eu",Mass:151.96,DRz:9,DRm_F:3,DRm_I:6,DRm_R:7,Arch:"Vortex/Completion",s11:false,s7:false,v369:true,Color:"#00D9FF",Period:8,Group:13},
+            {Z:64,Symbol:"Gd",Mass:157.25,DRz:1,DRm_F:8,DRm_I:3,DRm_R:4,Arch:"Unity/Potentieel",s11:false,s7:false,v369:true,Color:"#FFFFFF",Period:8,Group:14},
+            {Z:65,Symbol:"Tb",Mass:158.93,DRz:2,DRm_F:1,DRm_I:5,DRm_R:5,Arch:"Duality/Bridge",s11:true,s7:false,v369:false,ratio:1.67,mode:"up",Color:"#808080",Period:8,Group:15},
+            {Z:66,Symbol:"Dy",Mass:162.50,DRz:3,DRm_F:8,DRm_I:8,DRm_R:8,Arch:"Trinity/Creation",s11:false,s7:false,v369:false,Color:"#4A90E2",Period:8,Group:16},
+            {Z:67,Symbol:"Ho",Mass:164.93,DRz:4,DRm_F:7,DRm_I:1,DRm_R:1,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:8,Group:17},
+            {Z:68,Symbol:"Er",Mass:167.26,DRz:5,DRm_F:6,DRm_I:4,DRm_R:4,Arch:"Transform/Chaos",s11:false,s7:false,v369:false,Color:"#FF8C42",Period:8,Group:18},
+            {Z:69,Symbol:"Tm",Mass:168.93,DRz:6,DRm_F:8,DRm_I:6,DRm_R:7,Arch:"Harmony/Balance",s11:false,s7:false,v369:true,Color:"#9B59B6",Period:8,Group:19},
+            {Z:70,Symbol:"Yb",Mass:173.05,DRz:7,DRm_F:8,DRm_I:8,DRm_R:8,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:false,stable:true,Color:"#E74C3C",Period:8,Group:20},
+            {Z:71,Symbol:"Lu",Mass:174.97,DRz:8,DRm_F:3,DRm_I:9,DRm_R:1,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:true,Color:"#F1C40F",Period:8,Group:21},
+            {Z:72,Symbol:"Hf",Mass:178.49,DRz:9,DRm_F:8,DRm_I:7,DRm_R:7,Arch:"Vortex/Completion",s11:false,s7:false,v369:false,Color:"#00D9FF",Period:6,Group:4},
+            {Z:73,Symbol:"Ta",Mass:180.95,DRz:1,DRm_F:6,DRm_I:9,DRm_R:9,Arch:"Unity/Potentieel",s11:false,s7:false,v369:true,Color:"#FFFFFF",Period:6,Group:5},
+            {Z:74,Symbol:"W",Mass:183.84,DRz:2,DRm_F:6,DRm_I:3,DRm_R:4,Arch:"Duality/Bridge",s11:true,s7:false,v369:true,ratio:1.75,mode:"up",Color:"#808080",Period:6,Group:6},
+            {Z:75,Symbol:"Re",Mass:186.21,DRz:3,DRm_F:9,DRm_I:6,DRm_R:7,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:6,Group:7},
+            {Z:76,Symbol:"Os",Mass:190.23,DRz:4,DRm_F:6,DRm_I:1,DRm_R:1,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:6,Group:8},
+            {Z:77,Symbol:"Ir",Mass:192.22,DRz:5,DRm_F:8,DRm_I:2,DRm_R:2,Arch:"Transform/Chaos",s11:false,s7:false,v369:false,Color:"#FF8C42",Period:6,Group:9},
+            {Z:78,Symbol:"Pt",Mass:195.08,DRz:6,DRm_F:4,DRm_I:5,DRm_R:5,Arch:"Harmony/Balance",s11:false,s7:false,v369:false,Color:"#9B59B6",Period:6,Group:10},
+            {Z:79,Symbol:"Au",Mass:196.97,DRz:7,DRm_F:5,DRm_I:6,DRm_R:7,Arch:"Mystery/Transmutation",s11:false,s7:false,v369:true,Color:"#E74C3C",Period:6,Group:11},
+            {Z:80,Symbol:"Hg",Mass:200.59,DRz:8,DRm_F:8,DRm_I:2,DRm_R:2,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:false,Color:"#F1C40F",Period:6,Group:12},
+            {Z:81,Symbol:"Tl",Mass:204.38,DRz:9,DRm_F:8,DRm_I:6,DRm_R:6,Arch:"Vortex/Completion",s11:false,s7:false,v369:false,Color:"#00D9FF",Period:6,Group:13},
+            {Z:82,Symbol:"Pb",Mass:207.20,DRz:1,DRm_F:2,DRm_I:9,DRm_R:9,Arch:"Unity/Potentieel",s11:false,s7:false,v369:true,Color:"#FFFFFF",Period:6,Group:14},
+            {Z:83,Symbol:"Bi",Mass:208.98,DRz:2,DRm_F:9,DRm_I:1,DRm_R:2,Arch:"Duality/Bridge",s11:true,s7:false,v369:true,ratio:2.67,mode:"up",Color:"#808080",Period:6,Group:15},
+            {Z:84,Symbol:"Po",Mass:209.0,DRz:3,DRm_F:3,DRm_I:1,DRm_R:1,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:6,Group:16},
+            {Z:85,Symbol:"At",Mass:210.0,DRz:4,DRm_F:3,DRm_I:3,DRm_R:3,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:6,Group:17},
+            {Z:86,Symbol:"Rn",Mass:222.0,DRz:5,DRm_F:6,DRm_I:6,DRm_R:6,Arch:"Transform/Chaos",s11:false,s7:false,v369:true,Color:"#FF8C42",Period:6,Group:18},
+            {Z:87,Symbol:"Fr",Mass:223.0,DRz:6,DRm_F:7,DRm_I:7,DRm_R:7,Arch:"Harmony/Balance",s11:false,s7:false,v369:false,Color:"#9B59B6",Period:7,Group:1},
+            {Z:88,Symbol:"Ra",Mass:226.0,DRz:7,DRm_F:1,DRm_I:1,DRm_R:1,Arch:"Mystery/Transmutation",s11:false,s7:false,v369:false,Color:"#E74C3C",Period:7,Group:2},
+            {Z:89,Symbol:"Ac",Mass:227.0,DRz:8,DRm_F:2,DRm_I:2,DRm_R:2,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:false,Color:"#F1C40F",Period:7,Group:3},
+            {Z:90,Symbol:"Th",Mass:232.04,DRz:9,DRm_F:2,DRm_I:7,DRm_R:7,Arch:"Vortex/Completion",s11:false,s7:false,v369:false,Color:"#00D9FF",Period:9,Group:8},
+            {Z:91,Symbol:"Pa",Mass:231.04,DRz:1,DRm_F:2,DRm_I:6,DRm_R:6,Arch:"Unity/Potentieel",s11:false,s7:false,v369:false,Color:"#FFFFFF",Period:9,Group:9},
+            {Z:92,Symbol:"U",Mass:238.03,DRz:2,DRm_F:7,DRm_I:4,DRm_R:4,Arch:"Duality/Bridge",s11:true,s7:false,v369:false,ratio:4.5,mode:"up",Color:"#808080",Period:9,Group:10},
+            {Z:93,Symbol:"Np",Mass:237.0,DRz:3,DRm_F:3,DRm_I:3,DRm_R:3,Arch:"Trinity/Creation",s11:false,s7:false,v369:true,Color:"#4A90E2",Period:9,Group:11},
+            {Z:94,Symbol:"Pu",Mass:244.0,DRz:4,DRm_F:1,DRm_I:1,DRm_R:1,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:9,Group:12},
+            {Z:95,Symbol:"Am",Mass:243.0,DRz:5,DRm_F:9,DRm_I:9,DRm_R:9,Arch:"Transform/Chaos",s11:false,s7:false,v369:true,Color:"#FF8C42",Period:9,Group:13},
+            {Z:96,Symbol:"Cm",Mass:247.0,DRz:6,DRm_F:4,DRm_I:4,DRm_R:4,Arch:"Harmony/Balance",s11:false,s7:false,v369:false,Color:"#9B59B6",Period:9,Group:14},
+            {Z:97,Symbol:"Bk",Mass:247.0,DRz:7,DRm_F:4,DRm_I:4,DRm_R:4,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:false,stable:false,ratio:3.0,mode:"up",Color:"#E74C3C",Period:9,Group:15},
+            {Z:98,Symbol:"Cf",Mass:251.0,DRz:8,DRm_F:8,DRm_I:8,DRm_R:8,Arch:"Infinity/Regeneration",s11:false,s7:false,v369:false,Color:"#F1C40F",Period:9,Group:16},
+            {Z:99,Symbol:"Es",Mass:252.0,DRz:9,DRm_F:9,DRm_I:9,DRm_R:9,Arch:"Vortex/Completion",s11:false,s7:false,v369:true,Color:"#00D9FF",Period:9,Group:17},
+            {Z:100,Symbol:"Fm",Mass:257.0,DRz:1,DRm_F:5,DRm_I:5,DRm_R:5,Arch:"Unity/Potentieel",s11:false,s7:false,v369:false,Color:"#FFFFFF",Period:9,Group:18},
+            {Z:101,Symbol:"Md",Mass:258.0,DRz:2,DRm_F:6,DRm_I:6,DRm_R:6,Arch:"Duality/Bridge",s11:true,s7:false,v369:true,ratio:2.0,mode:"up",Color:"#808080",Period:9,Group:19},
+            {Z:102,Symbol:"No",Mass:259.0,DRz:3,DRm_F:7,DRm_I:7,DRm_R:7,Arch:"Trinity/Creation",s11:false,s7:false,v369:false,Color:"#4A90E2",Period:9,Group:20},
+            {Z:103,Symbol:"Lr",Mass:262.0,DRz:4,DRm_F:1,DRm_I:1,DRm_R:1,Arch:"Foundation/Structure",s11:false,s7:false,v369:true,Color:"#50C878",Period:9,Group:21},
+            {Z:91,Symbol:"Pa",Mass:231.04,DRz:1,DRm_F:2,DRm_I:6,DRm_R:6,Arch:"Unity/Potentieel",s11:false,s7:false,v369:false,Color:"#FFFFFF",Period:7,Group:5},
+            {Z:92,Symbol:"U",Mass:238.03,DRz:2,DRm_F:7,DRm_I:4,DRm_R:4,Arch:"Duality/Bridge",s11:true,s7:false,v369:false,ratio:4.5,mode:"up",Color:"#808080",Period:7,Group:6},
+            {Z:61,Symbol:"Pm",Mass:145.0,DRz:7,DRm_F:2,DRm_I:1,DRm_R:1,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:false,stable:false,ratio:6.0,mode:"up",Color:"#E74C3C",Period:8,Group:7},
+            {Z:70,Symbol:"Yb",Mass:173.05,DRz:7,DRm_F:8,DRm_I:8,DRm_R:8,Arch:"Mystery/Transmutation",s11:false,s7:true,v369:false,stable:true,Color:"#E74C3C",Period:8,Group:16}
+        ];
+
+        let toggles = {
+            drz: true,
+            s11: true,
+            s7: true,
+            v369: true,
+            rodin: true,
+            prime: true,
+            fib: true,
+            tri: true,
+            freq: true,
+            phi: true
+        };
+
+        function createPeriodicTable() {
+            const table = document.getElementById('periodic-table');
+            const grid = Array(9).fill().map(() => Array(21).fill(null));
+            
+            elements.forEach(el => {
+                if (el.Period <= 9) {
+                    grid[el.Period - 1][el.Group - 1] = el;
+                }
+            });
+
+            grid.forEach((row, p) => {
+                row.forEach((el, g) => {
+                    const cell = document.createElement('div');
+                    
+                    if (!el) {
+                        cell.className = 'element empty';
+                        table.appendChild(cell);
+                        return;
+                    }
+
+                    cell.className = 'element';
+                    if (toggles.drz) {
+                        cell.style.background = el.Color;
+                        cell.style.setProperty('--bg-color', el.Color);
+                    }
+                    if (toggles.s11 && el.s11) cell.classList.add('series-11');
+                    if (toggles.s7 && el.s7) {
+                        cell.classList.add(el.stable ? 'series-7-stable' : 'series-7-unstable');
+                    }
+                    if (toggles.v369 && el.v369) cell.classList.add('vortex-369');
+                    if (toggles.rodin && el.rodin !== null && el.rodin !== undefined) cell.classList.add('rodin-flow');
+                    if (toggles.prime && el.prime2) cell.classList.add('prime-squared');
+                    if (toggles.fib && el.fib) cell.classList.add('fibonacci');
+                    if (toggles.tri && el.tri) cell.classList.add('triangular');
+                    if (toggles.freq && el.freq) cell.classList.add('sacred-freq');
+                    if (toggles.phi && el.phi) cell.classList.add('phi-ratio');
+
+                    let icons = '';
+                    if (el.s11) icons += '🔗';
+                    if (el.s7 && el.stable) icons += '⚡';
+                    if (el.s7 && !el.stable) icons += '⚠️';
+                    if (el.v369) icons += '🌀';
+                    if (toggles.prime && el.prime2) icons += '⭐';
+                    if (toggles.fib && el.fib) icons += '🌻';
+                    if (toggles.tri && el.tri) icons += '△';
+                    if (toggles.freq && el.freq) icons += '🎵';
+                    if (toggles.phi && el.phi) icons += 'φ';
+
+                    cell.innerHTML = `
+                        <span class="element-z">${el.Z}</span>
+                        ${icons ? `<span class="element-icons">${icons}</span>` : ''}
+                        <span class="element-symbol">${el.Symbol}</span>
+                        <span class="element-mass">${el.Mass.toFixed(2)}</span>
+                    `;
+
+                    cell.addEventListener('mouseenter', (e) => showTooltip(e, el));
+                    cell.addEventListener('mouseleave', hideTooltip);
+                    cell.addEventListener('click', () => showModal(el));
+
+                    table.appendChild(cell);
+                });
+            });
+        }
+
+        function showTooltip(e, el) {
+            const tooltip = document.getElementById('tooltip');
+            let text = `${el.Symbol}-${el.Z}\nMass: ${el.Mass}\nDRz: ${el.DRz} (${el.Arch})\nDRm: F=${el.DRm_F}, I=${el.DRm_I}, R=${el.DRm_R}`;
+            
+            if (el.ratio) text += `\nRatio: ${el.ratio.toFixed(2)} (${el.mode})`;
+            if (el.s11) text += '\n🔗 11-SERIES BRIDGE';
+            if (el.s7) text += el.stable ? '\n⚡ 7-SERIES (stable)' : '\n⚡ 7-SERIES ⚠️ UNSTABLE';
+            if (el.v369) text += '\n🌀 3-6-9 VORTEX';
+            if (el.rodin !== null && el.rodin !== undefined) text += `\n⟳ RODIN pos ${el.rodin}`;
+            if (el.prime2) text += '\n⭐ PRIME² SPIRIT NODE';
+            if (el.fib) text += '\n🌻 FIBONACCI SEED';
+            if (el.tri) text += '\n△ TRIANGULAR BREATHING';
+            if (el.freq) text += `\n🎵 ${el.freq} Hz`;
+            if (el.phi) text += '\nφ GOLDEN RATIO LINK';
+            
+            // Special Boron φ explanation
+            if (el.Z === 5) {
+                text += '\n\n🌻 Z=5 → PENTAGON → φ GEOMETRY';
+                text += '\nOnly element where Z itself IS φ!';
+                text += '\nPentagon angle: 108° (DR9 vortex)';
+                text += '\n5-fold = "forbidden symmetry"';
+            }
+
+            tooltip.textContent = text;
+            tooltip.style.display = 'block';
+            tooltip.style.left = e.pageX + 15 + 'px';
+            tooltip.style.top = e.pageY + 15 + 'px';
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').style.display = 'none';
+        }
+
+        function showModal(el) {
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+
+            title.textContent = `${el.Symbol} - ${el.Z}`;
+
+            let badges = '';
+            if (el.s11) badges += '<span class="series-badge badge-11">🔗 11-Series Bridge</span>';
+            if (el.s7) badges += el.stable 
+                ? '<span class="series-badge badge-7-stable">⚡ 7-Series (Stable)</span>'
+                : '<span class="series-badge badge-7-unstable">⚡ 7-Series ⚠️ UNSTABLE</span>';
+            if (el.v369) badges += '<span class="series-badge badge-369">🌀 3-6-9 Vortex</span>';
+
+            body.innerHTML = `
+                ${badges}
+                <div class="detail-row">
+                    <div class="detail-label">Atomic Mass</div>
+                    <div class="detail-value">${el.Mass} u</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">DRz (Atomic Number Root)</div>
+                    <div class="detail-value">DR${el.DRz}: ${el.Arch}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">DRm (Mass Root Variants)</div>
+                    <div class="detail-value">Full: ${el.DRm_F} | Int: ${el.DRm_I} | Round: ${el.DRm_R}</div>
+                </div>
+                ${el.ratio ? `
+                <div class="detail-row">
+                    <div class="detail-label">Digit Ratio & Mode</div>
+                    <div class="detail-value">${el.ratio.toFixed(2)} (${el.mode})</div>
+                </div>` : ''}
+                ${el.s11 ? `
+                <div class="detail-row" style="background: rgba(155,89,182,0.2);">
+                    <div class="detail-label">11-Series Bridge Explanation</div>
+                    <div class="detail-value">This element's digits sum to 11 (or is Z=11/20), making it a dimensional bridge between vortex (9) and manifestation (4). Mode "${el.mode}" indicates energy flow direction.</div>
+                </div>` : ''}
+                ${el.s7 ? `
+                <div class="detail-row" style="background: rgba(231,76,60,0.2);">
+                    <div class="detail-label">7-Series Gate Explanation</div>
+                    <div class="detail-value">DR7 transformation gate. ${el.stable ? 'Stable isotopes exist (down mode).' : '⚠️ NO STABLE ISOTOPES - radioactive (up mode).'}</div>
+                </div>` : ''}
+                ${el.v369 ? `
+                <div class="detail-row" style="background: rgba(0,217,255,0.2);">
+                    <div class="detail-label">3-6-9 Vortex Pattern</div>
+                    <div class="detail-value">Contains vortex frequencies in DRz or DRm values (Rodin's sacred pattern).</div>
+                </div>` : ''}
+                ${el.Z === 5 ? `
+                <div class="detail-row" style="background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,140,66,0.2)); border: 2px solid gold;">
+                    <div class="detail-label">🌻 φ GOLDEN RATIO GEOMETRY (Z=5 UNIQUE!)</div>
+                    <div class="detail-value" style="line-height: 1.6;">
+                        <strong>Boor is het ENIGE element waar het atoomnummer zelf de golden ratio activeert!</strong><br><br>
+                        
+                        <strong>Pentagon/Pentagram (5-voud):</strong><br>
+                        • Interne hoek pentagon: 108° (→ DR9 vortex!)<br>
+                        • Diagonalen/zijde ratio = φ = 1.618...<br>
+                        • Elke lijn snijdt andere in φ-ratio<br><br>
+                        
+                        <strong>"Forbidden Symmetry":</strong><br>
+                        • 5-voudige symmetrie kan NIET tesselleren<br>
+                        • Niet mogelijk in periodieke kristallen<br>
+                        • Wel in quasikristallen (Nobelprijs 2011!)<br>
+                        • Liminal state tussen orde/chaos<br><br>
+                        
+                        <strong>Biologische Manifestaties:</strong><br>
+                        • Bladstand (phyllotaxis): 137.5° (golden angle)<br>
+                        • Zonnebloemen, dennenappels: Fibonacci spiralen<br>
+                        • DNA helix: φ in verhoudingen<br><br>
+                        
+                        <strong>Boraat Chemie:</strong><br>
+                        • Boraat-clusters vormen icosaëders (12 pentagons!)<br>
+                        • B₁₂H₁₂²⁻ = perfecte icosaëder<br>
+                        • Fuller's geodesic domes principle<br><br>
+                        
+                        <strong>SFVM Context:</strong><br>
+                        Z=5 (DR5) = Transform/Chaos archetype<br>
+                        Eerste p-block element (2p¹)<br>
+                        Metaal/niet-metaal grens (liminaal!)<br>
+                        φ-drager = structurele brug naar hogere orde
+                    </div>
+                </div>` : ''}
+            `;
+
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        document.getElementById('toggle-drz').addEventListener('click', function() {
+            toggles.drz = !toggles.drz;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-11').addEventListener('click', function() {
+            toggles.s11 = !toggles.s11;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-7').addEventListener('click', function() {
+            toggles.s7 = !toggles.s7;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-369').addEventListener('click', function() {
+            toggles.v369 = !toggles.v369;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-rodin').addEventListener('click', function() {
+            toggles.rodin = !toggles.rodin;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-prime').addEventListener('click', function() {
+            toggles.prime = !toggles.prime;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-fib').addEventListener('click', function() {
+            toggles.fib = !toggles.fib;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-tri').addEventListener('click', function() {
+            toggles.tri = !toggles.tri;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-freq').addEventListener('click', function() {
+            toggles.freq = !toggles.freq;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        document.getElementById('toggle-phi').addEventListener('click', function() {
+            toggles.phi = !toggles.phi;
+            this.classList.toggle('active');
+            recreateTable();
+        });
+
+        function recreateTable() {
+            document.getElementById('periodic-table').innerHTML = '';
+            createPeriodicTable();
+        }
+
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        createPeriodicTable();
+    </script>
+</body>
+</html>
